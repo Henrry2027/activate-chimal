@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Acceso Personal | Activate + Chimal{% endblock %}
+
+{% block content %}
+<section class="container portada-contenido">
+  <div class="encabezado-box">
+    <h1>Acceso de Personal</h1>
+    <p class="subtitulo-portada">Ingresa tu contraseña de personal para iniciar sesión y continuar.</p>
+  </div>
+
+  <div class="panel-acceso">
+    <div class="bienvenida-box">
+      <h2>Iniciar sesión como Personal</h2>
+      <p>Ingresa tu correo registrado y tu contraseña.</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('personal.index') }}" class="form-acceso">
+      {% if csrf_token is defined %}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% endif %}
+      <input type="hidden" name="modo_acceso" value="login">
+
+      <div class="campo-grupo">
+        <label for="login-per-correo">Correo electrónico *</label>
+        <input type="email" id="login-per-correo" name="correo" required placeholder="personal@ejemplo.com">
+      </div>
+
+      <div class="campo-grupo">
+        <label for="login-per-password">Contraseña *</label>
+        <input type="password" id="login-per-password" name="password" required placeholder="Contraseña">
+      </div>
+
+      <button type="submit" class="btn-enviar">Iniciar sesión como personal</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

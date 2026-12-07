@@ -1,0 +1,25 @@
+# Entornos virtuales
+venv/
+.venv/
+env/
+
+# Archivos de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Bytecode y caché de Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Base de datos local e instancia Flask
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# Archivos temporales / sistema
+.DS_Store
+Thumbs.db

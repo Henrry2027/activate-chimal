@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Novedades | Activate + Chimal{% endblock %}
+
+{% block content %}
+<div class="novedades-layout-dos-cols">
+  <!-- Columna principal: Encabezado + Carrusel semicircular + Tarjetas de detalle -->
+  <section class="novedades-main">
+    <div class="novedades-top-bar">
+      <div class="encabezado-box">
+        <h1>Novedades — Activate + Chimal</h1>
+        <p class="subtitulo-portada">Información, avisos y deportes de Deportivo El Tepalcate.</p>
+      </div>
+    </div>
+
+    <!-- Carrusel semicircular limpio: solo imagen, pestaña de título en hover y clic para abrir -->
+    <div
+      class="carrusel-novedades-limpio"
+      id="carrusel-novedades-limpio"
+      data-publicaciones='{{ publicaciones_carrusel | tojson }}'
+    >
+      {% if publicaciones_carrusel %}
+        <a
+          href="{{ url_for('novedades.detalle_novedad', novedad_id=publicaciones_carrusel[0].id) }}"
+          id="carrusel-nov-enlace"
+          class="carrusel-nov-enlace"
+          aria-label="Abrir anuncio: {{ publicaciones_carrusel[0].titulo }}"
+        >
+          <div class="carrusel-nov-marco">
+            <div class="carrusel-nov-pestana-titulo" id="carrusel-nov-pestana">
+              <span id="carrusel-nov-titulo">{{ publicaciones_carrusel[0].titulo }}</span>
+            </div>
+
+            {% if publicaciones_carrusel[0].imagen_nombre %}
+              <img
+                src="{{ url_for('static', filename='uploads/novedades/imagenes/' ~ publicaciones_carrusel[0].imagen_nombre) }}"
+                alt="{{ publicaciones_carrusel[0].titulo }}"
+                id="carrusel-nov-imagen"
+                class="carrusel-nov-imagen-limpia"
+              >
+              <div class="carrusel-nov-sin-imagen" id="carrusel-nov-sin-imagen" hidden>
+                <span id="carrusel-nov-sin-imagen-texto">{{ publicaciones_carrusel[0].titulo }}</span>
+              </div>
+            {% else %}
+              <div class="carrusel-nov-sin-imagen" id="carrusel-nov-sin-imagen">
+                <span id="carrusel-nov-sin-imagen-texto">{{ publicaciones_carrusel[0].titulo }}</span>
+              </div>
+              <img
+                src=""
+                alt="{{ publicaciones_carrusel[0].titulo }}"
+                id="carrusel-nov-imagen"
+                class="carrusel-nov-imagen-limpia"
+                hidden
+              >
+            {% endif %}
+          </div>
+        </a>
+
+        <div class="carrusel-nov-barra-controles">
+          {% if publicaciones_carrusel|length > 1 %}
+            <button type="button" class="btn-carrusel-nav" id="btn-carrusel-nov-prev">← Anterior</button>
+          {% else %}
+            <span class="carrusel-espaciador"></span>
+          {% endif %}
+
+          <div class="carrusel-nov-centro">
+            <span class="carrusel-aviso-clic" id="carrusel-aviso-clic">
+              Clic en la imagen para ver anuncio completo{% if publicaciones_carrusel[0].archivo_pdf_nombre %} y PDF{% endif %}
+            </span>
+            {% if publicaciones_carrusel|length > 1 %}
+              <div class="carrusel-nov-dots" id="carrusel-nov-dots">
+                {% for pub in publicaciones_carrusel %}
+                  <button
+                    type="button"
+                    class="anuncio-dot {% if loop.first %}activa{% endif %}"
+                    data-index="{{ loop.index0 }}"
+                    aria-label="Ir a publicación {{ loop.index }}"
+                  ></button>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          {% if publicaciones_carrusel|length > 1 %}
+            <button type="button" class="btn-carrusel-nav" id="btn-carrusel-nov-next">Siguiente →</button>
+          {% else %}
+            <a
+              href="{{ url_for('novedades.detalle_novedad', novedad_id=publicaciones_carrusel[0].id) }}"
+              id="carrusel-btn-abrir-unico"
+              class="btn-carrusel-nav"
+            >
+              Ver anuncio →
+            </a>
+          {% endif %}
+        </div>
+      {% else %}
+        <div class="carrusel-nov-vacio">
+          <p>Aún no hay anuncios publicados en Novedades.</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Detalle al seleccionar una opción de Avisos y más -->
+    <div id="detalle-seccion-der-box" class="detalle-deporte-panel" hidden>
+      <div class="detalle-deporte-top">
+        <span class="cecyto-badge" id="seccion-der-badge">Avisos y más</span>
+        <button type="button" class="btn-cecyto" id="btn-cerrar-seccion-der">Cerrar</button>
+      </div>
+      <h2 id="seccion-der-nombre"></h2>
+      <p class="anuncio-subtitulo" id="seccion-der-subtitulo"></p>
+      <p id="seccion-der-descripcion"></p>
+    </div>
+
+    <!-- Detalle al seleccionar un deporte -->
+    <div id="detalle-deporte-box" class="detalle-deporte-panel" hidden>
+      <div class="detalle-deporte-top">
+        <span class="cecyto-badge">Deportivo El Tepalcate</span>
+        <button type="button" class="btn-cecyto" id="btn-cerrar-deporte">Cerrar</button>
+      </div>
+      <h2 id="deporte-sel-nombre"></h2>
+      <p id="deporte-sel-descripcion"></p>
+      <div class="deporte-meta-grid">
+        <div class="deporte-meta-item">
+          <strong>Horario</strong>
+          <span id="deporte-sel-horario"></span>
+        </div>
+        <div class="deporte-meta-item">
+          <strong>Categorías</strong>
+          <span id="deporte-sel-categorias"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Columna derecha: Recuadro guinda hasta donde llegan Avisos y más + Deportes -->
+  <aside class="barra-derecha-apilada" aria-label="Avisos y Deportes">
+    <div class="deportes-sidebar">
+      <button type="button" id="btn-toggle-secciones-der" class="deportes-header-btn" aria-expanded="false">
+        <span>Avisos y más</span>
+        <span id="secciones-der-flecha">▼</span>
+      </button>
+
+      <ul id="lista-secciones-der" class="deportes-lista" hidden>
+        {% for sec in secciones_derecha %}
+          <li>
+            <button
+              type="button"
+              class="deporte-item-btn seccion-der-btn"
+              data-slug="{{ sec.slug }}"
+              data-nombre="{{ sec.nombre }}"
+              data-subtitulo="{{ sec.subtitulo }}"
+              data-descripcion="{{ sec.descripcion }}"
+            >
+              {{ sec.nombre }}
+            </button>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="deportes-sidebar">
+      <button type="button" id="btn-toggle-deportes" class="deportes-header-btn" aria-expanded="false">
+        <span>Deportes</span>
+        <span id="deportes-flecha">▼</span>
+      </button>
+
+      <ul id="lista-deportes-tepalcate" class="deportes-lista" hidden>
+        {% for dep in deportes %}
+          <li>
+            <button
+              type="button"
+              class="deporte-item-btn"
+              data-slug="{{ dep.slug }}"
+              data-nombre="{{ dep.nombre }}"
+              data-horario="{{ dep.horario }}"
+              data-categorias="{{ dep.categorias }}"
+              data-descripcion="{{ dep.descripcion }}"
+            >
+              {{ dep.nombre }}
+            </button>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+
+{% block title %}Inicio | Activate + Chimal{% endblock %}
+
+{% block content %}
+{# Agrega aqui todos los archivos extra que tengas en app/static/img/ (mas alla de FondoDepo1..9) #}
+{% set fotos_fondo = [
+  'img/FondoDepo1.jpg',
+  'img/FondoDepo2.jpg',
+  'img/FondoDepo3.jpg',
+  'img/FondoDepo4.jpg',
+  'img/FondoDepo5.jpg',
+  'img/FondoDepo6.jpg',
+  'img/FondoDepo7.jpg',
+  'img/FondoDepo8.jpg',
+  'img/FondoDepo9.jpg'
+] %}
+{% set clases_celda = ['foto-grande', 'foto-mediana', 'foto-chica', 'foto-alta', 'foto-chica', 'foto-mediana'] %}
+
+<div class="portada-wrapper">
+  <!-- Fondo tipo collage deportivo amplio y de mayor duracion -->
+  <div class="carrusel-fondo" aria-hidden="true">
+    <div class="carrusel-pista">
+      <!-- Bloque A -->
+      <div class="collage-bloque">
+        {% for ruta_img in fotos_fondo %}
+          {% set clase_actual = clases_celda[loop.index0 % (clases_celda | length)] %}
+          <div class="foto-celda {{ clase_actual }}">
+            <img src="{{ url_for('static', filename=ruta_img) }}" alt="">
+          </div>
+        {% endfor %}
+      </div>
+
+      <!-- Bloque B (copia exacta para bucle continuo sin cortes) -->
+      <div class="collage-bloque">
+        {% for ruta_img in fotos_fondo %}
+          {% set clase_actual = clases_celda[loop.index0 % (clases_celda | length)] %}
+          <div class="foto-celda {{ clase_actual }}">
+            <img src="{{ url_for('static', filename=ruta_img) }}" alt="">
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido principal -->
+  <section class="container portada-contenido">
+    <!-- Recuadro exclusivo solo detrás del título y subtítulo -->
+    <div class="encabezado-box">
+      <h1>Activate + Chimal</h1>
+      <p class="subtitulo-portada">Elige tu perfil para ingresar o crear tu cuenta.</p>
+    </div>
+
+    <!-- Dos botones/pestañas larguitos arriba (esquinas rectas) -->
+    <div class="selector-perfil-largo" role="tablist" aria-label="Seleccionar perfil">
+      <button type="button" class="perfil-tab activo" id="tab-usuario" data-perfil="usuario">
+        Usuario
+      </button>
+      <button type="button" class="perfil-tab" id="tab-personal" data-perfil="personal">
+        Personal
+      </button>
+    </div>
+
+    <!-- Panel de USUARIO -->
+    <div id="panel-usuario" class="panel-acceso">
+      <div class="encabezado-usuario-grid">
+        <div class="bienvenida-box">
+          <h2>¡Te damos la bienvenida!</h2>
+          <p id="subtitulo-usuario">Crea tu cuenta con tus datos básicos o inicia sesión con tu correo o número.</p>
+
+          <div class="modo-acceso-toggle">
+            <button type="button" class="btn-modo activo" data-modo="crear" data-target="usuario">Crear tu cuenta</button>
+            <button type="button" class="btn-modo" data-modo="login" data-target="usuario">Iniciar sesión</button>
+          </div>
+        </div>
+
+        <!-- Mini-creador de Cecyto en la parte superior derecha -->
+        <div class="cecyto-builder-box" id="cecyto-builder">
+          <div class="cecyto-preview cecyto-layers" aria-label="Vista previa de Cecyto">
+            <img id="capa-skin" class="cecyto-capa capa-1" src="" alt="Piel Cecyto">
+            <img id="capa-inferior" class="cecyto-capa capa-2" src="" alt="Ropa inferior">
+            <img id="capa-superior" class="cecyto-capa capa-3" src="" alt="Ropa superior">
+            <img id="capa-cuello" class="cecyto-capa capa-4" src="" alt="Accesorio de cuello">
+            <img id="capa-cara" class="cecyto-capa capa-5" src="" alt="Accesorio de cara">
+            <img id="capa-sombrero" class="cecyto-capa capa-6" src="" alt="Sombrero">
+          </div>
+
+          <div class="cecyto-controles">
+            <div class="cecyto-titulo-row">
+              <strong>Crea tu Cecyto</strong>
+              <span id="cecyto-resumen" class="cecyto-badge">Por capas</span>
+            </div>
+            <p class="cecyto-sub">Elige tu Cecyto y combínalo con una pieza por categoría.</p>
+            <div class="cecyto-botones">
+              <button type="button" class="btn-cecyto" id="btn-toggle-editor">Personalizar ▼</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Editor desplegable por categorías y subcategorías -->
+      <div id="cecyto-editor-expandido" class="cecyto-editor-panel" hidden>
+        <div class="cecyto-cats-bar" role="tablist">
+          <button type="button" class="cecyto-cat-btn activo" data-cat="skins">Skins</button>
+          <button type="button" class="cecyto-cat-btn" data-cat="inferior">Ropa inferior</button>
+          <button type="button" class="cecyto-cat-btn" data-cat="superior">Ropa superior</button>
+          <button type="button" class="cecyto-cat-btn" data-cat="accesorios">Accesorios</button>
+        </div>
+
+        <div id="cecyto-subcats-accesorios" class="cecyto-subcats-bar" hidden>
+          <button type="button" class="cecyto-subcat-btn activo" data-subcat="cara">Cara</button>
+          <button type="button" class="cecyto-subcat-btn" data-subcat="cuello">Cuello</button>
+          <button type="button" class="cecyto-subcat-btn" data-subcat="sombreros">Sombreros</button>
+        </div>
+
+        <div id="cecyto-subcats-superior" class="cecyto-subcats-bar" hidden>
+          <button type="button" class="cecyto-subcat-btn activo" data-filtro="todas">Todas</button>
+          <button type="button" class="cecyto-subcat-btn" data-filtro="playeras">Playeras</button>
+          <button type="button" class="cecyto-subcat-btn" data-filtro="sudaderas">Sudaderas</button>
+        </div>
+
+        <div id="cecyto-opciones-grid" class="cecyto-opciones-grid"></div>
+      </div>
+
+      <form id="form-usuario" method="POST" action="/usuarios" class="form-acceso">
+        {% if csrf_token is defined %}
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% endif %}
+        <input type="hidden" name="modo_acceso" id="modo-usuario" value="crear">
+
+        <input type="hidden" name="cecyto_skin" id="input-cecyto-skin" value="">
+        <input type="hidden" name="cecyto_inferior" id="input-cecyto-inferior" value="">
+        <input type="hidden" name="cecyto_superior" id="input-cecyto-superior" value="">
+        <input type="hidden" name="cecyto_cara" id="input-cecyto-cara" value="">
+        <input type="hidden" name="cecyto_cuello" id="input-cecyto-cuello" value="">
+        <input type="hidden" name="cecyto_sombrero" id="input-cecyto-sombrero" value="">
+
+        <div class="campo-grupo campo-usr-crear">
+          <label for="usr-nombre">Nombre *</label>
+          <input type="text" id="usr-nombre" name="nombre" placeholder="Nombre">
+        </div>
+
+        <div class="campo-grupo campo-usr-crear">
+          <label for="usr-apellido">Apellido *</label>
+          <input type="text" id="usr-apellido" name="apellido" placeholder="Apellido">
+        </div>
+
+        <div class="campo-grupo campo-usr-crear">
+          <label for="usr-fecha-dia">Fecha de nacimiento *</label>
+          <input type="hidden" id="usr-fecha" name="fecha_nacimiento">
+          <div class="fecha-es-grid">
+            <select id="usr-fecha-dia" aria-label="Día de nacimiento">
+              <option value="">Día</option>
+              {% for d in range(1, 32) %}
+                <option value="{{ '%02d' % d }}">{{ '%02d' % d }}</option>
+              {% endfor %}
+            </select>
+
+            <select id="usr-fecha-mes" aria-label="Mes de nacimiento">
+              <option value="">Mes</option>
+              <option value="01">Enero</option>
+              <option value="02">Febrero</option>
+              <option value="03">Marzo</option>
+              <option value="04">Abril</option>
+              <option value="05">Mayo</option>
+              <option value="06">Junio</option>
+              <option value="07">Julio</option>
+              <option value="08">Agosto</option>
+              <option value="09">Septiembre</option>
+              <option value="10">Octubre</option>
+              <option value="11">Noviembre</option>
+              <option value="12">Diciembre</option>
+            </select>
+
+            <input
+              type="number"
+              id="usr-fecha-anio"
+              name="fecha_nacimiento_anio"
+              min="1920"
+              max="2026"
+              placeholder="Año (ej. 2005)"
+              aria-label="Año de nacimiento"
+            >
+          </div>
+        </div>
+
+        <div class="campo-grupo" id="grupo-usr-correo">
+          <label for="usr-correo" id="label-usr-correo">Correo electrónico <span class="etiqueta-opc">(opcional)</span></label>
+          <input type="email" id="usr-correo" name="correo" placeholder="correo@ejemplo.com">
+        </div>
+
+        <div class="campo-grupo" id="grupo-usr-numero">
+          <label for="usr-numero" id="label-usr-numero">Número <span class="etiqueta-opc">(opcional)</span></label>
+          <input type="tel" id="usr-numero" name="numero" placeholder="55 0000 0000">
+        </div>
+
+        <div class="campo-grupo campo-usr-crear" id="grupo-usr-peso">
+          <label for="usr-peso">Peso (kg) <span class="etiqueta-opc">(opcional — privado)</span></label>
+          <input type="number" id="usr-peso" name="peso" step="0.1" min="20" max="350" placeholder="Ej. 60">
+        </div>
+
+        <div class="campo-grupo campo-usr-crear" id="grupo-usr-estatura">
+          <label for="usr-estatura">Estatura (cm) <span class="etiqueta-opc">(opcional — privado)</span></label>
+          <input type="number" id="usr-estatura" name="estatura" step="0.1" min="80" max="260" placeholder="Ej. 165">
+        </div>
+
+        <div class="campos-login-extra" id="login-extra-usuario" hidden>
+          <p class="aviso-corto">Ingresa tu correo electrónico o tu número registrado para iniciar sesión.</p>
+        </div>
+
+        <button type="submit" class="btn-enviar" id="btn-submit-usuario">Crear cuenta de usuario</button>
+      </form>
+    </div>
+
+    <!-- Panel de PERSONAL (únicamente correo electrónico y contraseña para iniciar sesión) -->
+    <div id="panel-personal" class="panel-acceso" hidden>
+      <div class="bienvenida-box">
+        <h2>Acceso de Personal</h2>
+        <p id="subtitulo-personal">Ingresa tu correo electrónico y contraseña para iniciar sesión.</p>
+      </div>
+
+      <form id="form-personal" method="POST" action="/personal" class="form-acceso">
+        {% if csrf_token is defined %}
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% endif %}
+        <input type="hidden" name="modo_acceso" id="modo-personal" value="login">
+
+        <div class="campo-grupo">
+          <label for="per-correo">Correo electrónico *</label>
+          <input type="email" id="per-correo" name="correo" required placeholder="personal@ejemplo.com">
+        </div>
+
+        <div class="campo-grupo">
+          <label for="per-password">Contraseña *</label>
+          <input type="password" id="per-password" name="password" required placeholder="Contraseña">
+        </div>
+
+        <button type="submit" class="btn-enviar" id="btn-submit-personal">Iniciar sesión como personal</button>
+      </form>
+    </div>
+
+    <!-- Pie de página cuadrado -->
+    <footer class="pie-portada">
+      <div class="descripcion-pagina">
+        <strong>Sobre Activate + Chimal:</strong> Plataforma comunitaria y de gestión para consultar información,
+        novedades y coordinar el acceso de usuarios y personal.
+      </div>
+    </footer>
+  </section>
+</div>
+{% endblock %}

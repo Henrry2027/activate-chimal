@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Panel de Personal | Activate + Chimal{% endblock %}
+
+{% block content %}
+<section class="container portada-contenido">
+  {% if session.get("personal_autenticado") %}
+    <div class="encabezado-box">
+      <h1>Panel de Personal — Activate + Chimal</h1>
+      <p class="subtitulo-portada">
+        Sesión activa: <strong>{{ session.get("personal_nombre_completo") or session.get("personal_correo") }}</strong>
+      </p>
+    </div>
+
+    <div class="modulos-grid" role="tablist" aria-label="Módulos del panel de personal">
+      <button
+        type="button"
+        class="modulo-card seleccionada"
+        id="tarjeta-cartelera-novedades"
+        data-modulo="cartelera"
+        role="tab"
+        aria-selected="true"
+      >
+        <h3>Cartelera de novedades</h3>
+        <p>Publica anuncios, avisos, convocatorias o publicidad con imagen opcional, descripción obligatoria y PDF de inscripciones.</p>
+        <span class="enlace-modulo-accion">Abrir Cartelera de novedades →</span>
+      </button>
+
+      <button
+        type="button"
+        class="modulo-card"
+        id="tarjeta-control-acceso"
+        data-modulo="acceso"
+        role="tab"
+        aria-selected="false"
+      >
+        <h3>Control de acceso</h3>
+        <p>Consulta y gestiona el ingreso y registro de asistentes en la unidad deportiva.</p>
+        <span class="enlace-modulo-accion">Abrir Control de acceso →</span>
+      </button>
+
+      <button
+        type="button"
+        class="modulo-card"
+        id="tarjeta-seguimiento-registros"
+        data-modulo="seguimiento"
+        role="tab"
+        aria-selected="false"
+      >
+        <h3>Seguimiento de registros y actividades</h3>
+        <p>Revisa las disciplinas, inscripciones y actividades vigentes de Deportivo El Tepalcate.</p>
+        <span class="enlace-modulo-accion">Abrir Seguimiento →</span>
+      </button>
+    </div>
+
+    <!-- Módulo 1: Cartelera de novedades (abierto por defecto) -->
+    <div id="panel-modulo-cartelera" class="panel-acceso cartelera-form-panel modulo-detalle-panel" data-modulo-panel="cartelera">
+      <div class="bienvenida-box">
+        <h2>Cartelera de novedades — Nueva publicación</h2>
+        <p>Completa la información para mostrar el anuncio o convocatoria a los usuarios en Novedades.</p>
+      </div>
+
+      <form
+        method="POST"
+        action="{{ url_for('personal.publicar_cartelera_novedades') }}"
+        enctype="multipart/form-data"
+        class="form-cartelera-novedad"
+      >
+        {% if csrf_token is defined %}
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% endif %}
+
+        <div class="campo-grupo">
+          <label for="nov-titulo">Título del anuncio / aviso / inscripción / publicidad <span class="etiqueta-opc">(opcional)</span></label>
+          <input type="text" id="nov-titulo" name="titulo" placeholder="Ej. Convocatoria abierta de deportes o aviso general">
+        </div>
+
+        <div class="campo-grupo">
+          <label for="nov-imagen">Imagen del anuncio / aviso / inscripción / publicidad <span class="etiqueta-opc">(opcional)</span></label>
+          <input type="file" id="nov-imagen" name="imagen" accept="image/png,image/jpeg,image/webp,image/gif">
+          <small class="aviso-corto">Si adjuntas una imagen, se mostrará completa sin recortarse.</small>
+        </div>
+
+        <div class="campo-grupo">
+          <label for="nov-descripcion">Descripción *</label>
+          <textarea id="nov-descripcion" name="descripcion" rows="5" required placeholder="Escribe aquí la descripción completa del anuncio, aviso, convocatoria o información de inscripción..."></textarea>
+        </div>
+
+        <div class="campo-grupo">
+          <label for="nov-pdf">PDF o archivo para inscripciones <span class="etiqueta-opc">(opcional)</span></label>
+          <input type="file" id="nov-pdf" name="archivo_pdf" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+          <small class="aviso-corto">Este apartado es para que mandes el PDF o archivo de inscripciones para que los usuarios se inscriban.</small>
+        </div>
+
+        <button type="submit" class="btn-enviar">Publicar</button>
+      </form>
+    </div>
+
+    <!-- Módulo 2: Control de acceso (cerrado hasta seleccionarlo) -->
+    <div id="panel-modulo-acceso" class="panel-acceso modulo-detalle-panel" data-modulo-panel="acceso" hidden>
+      <div class="bienvenida-box">
+        <h2>Control de acceso</h2>
+        <p>Consulta y gestiona el ingreso y registro de asistentes en Deportivo El Tepalcate.</p>
+      </div>
+      <div class="modulo-contenido-cuerpo">
+        <p class="aviso-corto">Aquí se mostrará la consulta y registro de accesos de la unidad deportiva.</p>
+      </div>
+    </div>
+
+    <!-- Módulo 3: Seguimiento de registros y actividades (cerrado hasta seleccionarlo) -->
+    <div id="panel-modulo-seguimiento" class="panel-acceso modulo-detalle-panel" data-modulo-panel="seguimiento" hidden>
+      <div class="bienvenida-box">
+        <h2>Seguimiento de registros y actividades</h2>
+        <p>Revisa las disciplinas, inscripciones y actividades vigentes de Deportivo El Tepalcate.</p>
+      </div>
+      <div class="modulo-contenido-cuerpo">
+        <p class="aviso-corto">Aquí se mostrará el seguimiento de disciplinas, inscripciones y actividades.</p>
+      </div>
+    </div>
+  {% else %}
+    <div class="panel-acceso">
+      <div class="bienvenida-box">
+        <h2>Acceso restringido</h2>
+        <p>Debes iniciar sesión como personal para ver este panel.</p>
+      </div>
+      <a href="{{ url_for('personal.index') }}" class="btn-enviar">Ir a Acceso de Personal</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

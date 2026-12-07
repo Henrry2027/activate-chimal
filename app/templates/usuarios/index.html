@@ -1,0 +1,331 @@
+{% extends "base.html" %}
+
+{% block title %}Mi espacio deportivo | Activate + Chimal{% endblock %}
+
+{% block content %}
+{% set nombre_usuario = (usuario_actual.nombre_completo if usuario_actual and usuario_actual.nombre_completo else (session.get("usuario_nombre") or "Usuario")) %}
+<section class="container usuario-espacio-wrapper">
+  <div class="usuario-encabezado-card">
+    <h1>Mi espacio deportivo</h1>
+    <p>
+      Constancia, actividades y progreso de
+      <strong>{{ nombre_usuario }}</strong>
+      en Deportivo El Tepalcate.
+    </p>
+  </div>
+
+  <div class="usuario-tarjetas-grid">
+    <article class="usuario-info-card">
+      <h2>Perfil</h2>
+      <p class="usuario-card-sub">Mis datos y participación deportiva</p>
+      <p><strong>Nombre:</strong> {{ nombre_usuario }}</p>
+      <p><strong>Objetivo:</strong> {{ usuario_actual.objetivo if usuario_actual and usuario_actual.objetivo else "Constancia deportiva en El Tepalcate" }}</p>
+    </article>
+
+    <article class="usuario-info-card">
+      <h2>Rachas</h2>
+      <p class="usuario-card-sub">Mi constancia activa</p>
+      <p><strong>Racha actual:</strong> {{ resumen.racha_actual }} día(s)</p>
+      <p><strong>Días activos:</strong> {{ resumen.dias_activos }}</p>
+    </article>
+
+    <article class="usuario-info-card">
+      <h2>Misiones</h2>
+      <p class="usuario-card-sub">Mis objetivos deportivos</p>
+      <p><strong>Logros desbloqueados:</strong> {{ resumen.logros_desbloqueados }} / {{ resumen.misiones | length }}</p>
+      <ul class="usuario-misiones-lista">
+        {% for mision in resumen.misiones %}
+          <li>
+            <strong>{{ mision.titulo }}:</strong> {{ mision.descripcion }}
+            <span class="mision-estado {{ 'completada' if mision.completada else 'pendiente' }}">
+              ({{ 'Completada' if mision.completada else 'En progreso' }} · {{ mision.progreso_texto }})
+            </span>
+          </li>
+        {% endfor %}
+      </ul>
+    </article>
+  </div>
+
+  <article class="usuario-info-card usuario-bloque-ancho">
+    <h2>Registrar actividad deportiva</h2>
+    <p class="usuario-card-sub">
+      Registra tu sesión en Deportivo El Tepalcate para sumar minutos, activar tu racha y desbloquear misiones.
+    </p>
+
+    <form action="{{ url_for('usuarios.registrar_actividad') }}" method="post" class="usuario-actividad-form">
+      {% if csrf_token is defined %}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% endif %}
+
+      <div class="usuario-fisico-grid">
+        <div class="campo-grupo">
+          <label for="act-disciplina">Disciplina *</label>
+          <select id="act-disciplina" name="disciplina" required>
+            <option value="">Selecciona una disciplina</option>
+            <option value="Atletismo / Pista">Atletismo / Pista</option>
+            <option value="Fútbol">Fútbol</option>
+            <option value="Básquetbol">Básquetbol</option>
+            <option value="Voleibol">Voleibol</option>
+            <option value="Natación">Natación</option>
+            <option value="Acondicionamiento físico">Acondicionamiento físico</option>
+            <option value="Ciclismo">Ciclismo</option>
+            <option value="Otra actividad">Otra actividad</option>
+          </select>
+        </div>
+
+        <div class="campo-grupo">
+          <label for="act-duracion">Duración (minutos) *</label>
+          <input
+            type="number"
+            id="act-duracion"
+            name="duracion_min"
+            min="1"
+            max="600"
+            step="1"
+            required
+            placeholder="Ej. 60"
+          >
+        </div>
+
+        <div class="campo-grupo">
+          <label for="act-distancia">Distancia (km, opcional)</label>
+          <input
+            type="number"
+            id="act-distancia"
+            name="distancia_km"
+            min="0"
+            max="200"
+            step="0.1"
+            placeholder="Ej. 3.5"
+          >
+        </div>
+
+        <div class="campo-grupo">
+          <label for="act-fecha">Fecha de la actividad</label>
+          <input
+            type="date"
+            id="act-fecha"
+            name="fecha"
+          >
+        </div>
+      </div>
+
+      <div class="campo-grupo">
+        <label for="act-notas">Nota breve (opcional)</label>
+        <input
+          type="text"
+          id="act-notas"
+          name="notas"
+          maxlength="250"
+          placeholder="Ej. Entrenamiento en la pista principal con buen ritmo"
+        >
+      </div>
+
+      <button type="submit" class="btn-principal usuario-btn-guardar">
+        Registrar actividad y actualizar misiones
+      </button>
+    </form>
+  </article>
+
+  <article class="usuario-info-card usuario-bloque-ancho">
+    <h2>Mi progreso</h2>
+    <p><strong>Actividades realizadas:</strong> {{ resumen.total_actividades }}</p>
+    <p><strong>Minutos acumulados:</strong> {{ resumen.total_minutos }} min</p>
+    <p><strong>Distancia acumulada:</strong> {{ resumen.total_km }} km</p>
+
+    <h3>Historial de actividades</h3>
+    {% if actividades %}
+      <ul class="usuario-historial-lista">
+        {% for act in actividades %}
+          <li class="usuario-historial-item">
+            <div class="usuario-historial-main">
+              <div>
+                <strong>{{ act.disciplina }}</strong>
+                {% if act.duracion_min %} · {{ act.duracion_min }} min{% endif %}
+                {% if act.distancia_km %} · {{ act.distancia_km }} km{% endif %}
+                {% if act.calorias_estimadas %} · ~{{ act.calorias_estimadas }} kcal{% endif %}
+                {% if act.fecha_registro %}
+                  <small>({{ act.fecha_registro.strftime("%Y-%m-%d") }})</small>
+                {% endif %}
+                {% if act.notas %}
+                  <div class="usuario-historial-nota">{{ act.notas }}</div>
+                {% endif %}
+              </div>
+
+              <div class="usuario-historial-acciones">
+                <button
+                  type="button"
+                  class="btn-cecyto btn-editar-actividad"
+                  data-target="editar-form-{{ act.id }}"
+                >
+                  Editar
+                </button>
+                <form action="{{ url_for('usuarios.eliminar_actividad', actividad_id=act.id) }}" method="post">
+                  {% if csrf_token is defined %}
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  {% endif %}
+                  <button type="submit" class="btn-cecyto">Eliminar</button>
+                </form>
+              </div>
+            </div>
+
+            <form
+              id="editar-form-{{ act.id }}"
+              action="{{ url_for('usuarios.editar_actividad', actividad_id=act.id) }}"
+              method="post"
+              class="usuario-editar-actividad-form"
+              hidden
+            >
+              {% if csrf_token is defined %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              {% endif %}
+
+              <div class="usuario-fisico-grid">
+                <div class="campo-grupo">
+                  <label for="edit-disc-{{ act.id }}">Disciplina *</label>
+                  <input
+                    type="text"
+                    id="edit-disc-{{ act.id }}"
+                    name="disciplina"
+                    value="{{ act.disciplina }}"
+                    required
+                  >
+                </div>
+
+                <div class="campo-grupo">
+                  <label for="edit-dur-{{ act.id }}">Duración (min) *</label>
+                  <input
+                    type="number"
+                    id="edit-dur-{{ act.id }}"
+                    name="duracion_min"
+                    min="1"
+                    max="600"
+                    step="1"
+                    value="{{ act.duracion_min if act.duracion_min is not none else '' }}"
+                    required
+                  >
+                </div>
+
+                <div class="campo-grupo">
+                  <label for="edit-dist-{{ act.id }}">Distancia (km)</label>
+                  <input
+                    type="number"
+                    id="edit-dist-{{ act.id }}"
+                    name="distancia_km"
+                    min="0"
+                    max="200"
+                    step="0.1"
+                    value="{{ act.distancia_km if act.distancia_km is not none else '' }}"
+                  >
+                </div>
+
+                <div class="campo-grupo">
+                  <label for="edit-fecha-{{ act.id }}">Fecha</label>
+                  <input
+                    type="date"
+                    id="edit-fecha-{{ act.id }}"
+                    name="fecha"
+                    value="{{ act.fecha_registro.strftime('%Y-%m-%d') if act.fecha_registro else '' }}"
+                  >
+                </div>
+              </div>
+
+              <div class="campo-grupo">
+                <label for="edit-notas-{{ act.id }}">Nota</label>
+                <input
+                  type="text"
+                  id="edit-notas-{{ act.id }}"
+                  name="notas"
+                  maxlength="250"
+                  value="{{ act.notas or '' }}"
+                >
+              </div>
+
+              <div class="usuario-historial-acciones">
+                <button type="submit" class="btn-principal usuario-btn-guardar">Guardar cambios</button>
+                <button
+                  type="button"
+                  class="btn-cecyto btn-cancelar-edicion"
+                  data-target="editar-form-{{ act.id }}"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Aún no has registrado actividades deportivas.</p>
+    {% endif %}
+  </article>
+
+  <article class="usuario-info-card usuario-bloque-ancho">
+    <h2>Información física</h2>
+    <p class="usuario-card-sub">
+      Datos privados de tu cuenta (<strong>Solo tú</strong>). Son opcionales y no se muestran en búsquedas ni perfiles públicos.
+    </p>
+
+    {% if usuario_actual and (usuario_actual.peso or usuario_actual.estatura or usuario_actual.objetivo) %}
+      <p>
+        {% if usuario_actual.peso %}<strong>Peso registrado:</strong> {{ usuario_actual.peso }} kg{% endif %}
+        {% if usuario_actual.peso and usuario_actual.estatura %} · {% endif %}
+        {% if usuario_actual.estatura %}<strong>Estatura:</strong> {{ usuario_actual.estatura }} cm{% endif %}
+        {% if usuario_actual.objetivo %} · <strong>Objetivo:</strong> {{ usuario_actual.objetivo }}{% endif %}
+      </p>
+    {% endif %}
+
+    <form action="{{ url_for('usuarios.actualizar_informacion_fisica') }}" method="post" class="usuario-fisico-form">
+      {% if csrf_token is defined %}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% endif %}
+
+      <div class="usuario-fisico-grid">
+        <div class="campo-grupo">
+          <label for="peso-fisico">Peso (kg) <span class="etiqueta-opc">(opcional)</span></label>
+          <input
+            type="number"
+            id="peso-fisico"
+            name="peso"
+            step="0.1"
+            min="20"
+            max="350"
+            value="{{ usuario_actual.peso if usuario_actual and usuario_actual.peso is not none else '' }}"
+            placeholder="Ej. 60"
+          >
+        </div>
+
+        <div class="campo-grupo">
+          <label for="estatura-fisico">Estatura (cm) <span class="etiqueta-opc">(opcional)</span></label>
+          <input
+            type="number"
+            id="estatura-fisico"
+            name="estatura"
+            step="0.1"
+            min="80"
+            max="260"
+            value="{{ usuario_actual.estatura if usuario_actual and usuario_actual.estatura is not none else '' }}"
+            placeholder="Ej. 165"
+          >
+        </div>
+
+        <div class="campo-grupo">
+          <label for="objetivo-fisico">Objetivo deportivo <span class="etiqueta-opc">(opcional)</span></label>
+          <input
+            type="text"
+            id="objetivo-fisico"
+            name="objetivo"
+            maxlength="150"
+            value="{{ usuario_actual.objetivo if usuario_actual and usuario_actual.objetivo else '' }}"
+            placeholder="Ej. Mejorar resistencia o constancia"
+          >
+        </div>
+      </div>
+
+      <button type="submit" class="btn-principal usuario-btn-guardar">
+        Editar / Guardar información física
+      </button>
+    </form>
+  </article>
+</section>
+{% endblock %}

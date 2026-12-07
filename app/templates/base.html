@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Activate + Chimal{% endblock %}</title>
+
+  <meta name="csrf-token" content="{{ csrf_token() if csrf_token is defined else '' }}">
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}" />
+</head>
+<body class="{% if request.path == url_for('auth.inicio') %}es-portada-acceso{% endif %}">
+  {% set rol_actual = session.get("rol_activo") %}
+  {% set sesion_iniciada = (request.path != url_for('auth.inicio')) and (rol_actual in ("usuario", "personal")) %}
+
+  {% if sesion_iniciada %}
+    <header class="encabezado-principal">
+      <nav class="nav-principal">
+        <div class="nav-enlaces">
+          <a href="{{ url_for('auth.inicio') }}">Inicio</a>
+          <a href="{{ url_for('novedades.index_novedades') }}">Novedades</a>
+          {% if rol_actual == "usuario" %}
+            <a href="{{ url_for('usuarios.index') }}">Mi espacio deportivo</a>
+          {% elif rol_actual == "personal" %}
+            <a href="{{ url_for('personal.index') }}">Personal</a>
+          {% endif %}
+        </div>
+
+        <div class="nav-derecha-perfil">
+          <button
+            type="button"
+            id="btn-toggle-oscuro"
+            class="btn-modo-oscuro-top"
+            aria-pressed="false"
+          >
+            Modo Oscuro
+          </button>
+
+          <button
+            type="button"
+            class="perfil-topbar"
+            id="perfil-topbar-badge"
+            title="Editar perfil"
+            aria-label="Abrir edición de perfil"
+          >
+            <div class="perfil-bolita-avatar" aria-hidden="true">
+              {% if rol_actual == "personal" and session.get("personal_foto") %}
+                <img src="{{ session.get('personal_foto') }}" alt="Foto de perfil" class="bolita-foto-normal">
+              {% elif session.get("cecyto_skin") or session.get("cecyto_inferior") or session.get("cecyto_superior") or session.get("cecyto_cara") or session.get("cecyto_cuello") or session.get("cecyto_sombrero") %}
+                <div class="bolita-cecyto-capas">
+                  {% if session.get("cecyto_skin") %}
+                    <img src="{{ session.get('cecyto_skin') }}" alt="" class="bolita-capa b-capa-1">
+                  {% endif %}
+                  {% if session.get("cecyto_inferior") %}
+                    <img src="{{ session.get('cecyto_inferior') }}" alt="" class="bolita-capa b-capa-2">
+                  {% endif %}
+                  {% if session.get("cecyto_superior") %}
+                    <img src="{{ session.get('cecyto_superior') }}" alt="" class="bolita-capa b-capa-3">
+                  {% endif %}
+                  {% if session.get("cecyto_cara") %}
+                    <img src="{{ session.get('cecyto_cara') }}" alt="" class="bolita-capa b-capa-4">
+                  {% endif %}
+                  {% if session.get("cecyto_cuello") %}
+                    <img src="{{ session.get('cecyto_cuello') }}" alt="" class="bolita-capa b-capa-5">
+                  {% endif %}
+                  {% if session.get("cecyto_sombrero") %}
+                    <img src="{{ session.get('cecyto_sombrero') }}" alt="" class="bolita-capa b-capa-6">
+                  {% endif %}
+                </div>
+              {% else %}
+                <span class="bolita-inicial">
+                  {% if rol_actual == "personal" %}
+                    {{ (session.get("personal_nombre_completo") or session.get("personal_correo") or "P")[:1] | upper }}
+                  {% elif session.get("usuario_nombre") %}
+                    {{ session.get("usuario_nombre")[:1] | upper }}
+                  {% else %}
+                    U
+                  {% endif %}
+                </span>
+              {% endif %}
+            </div>
+
+            <div class="perfil-topbar-textos">
+              <span class="perfil-topbar-etiqueta">PERFIL</span>
+              <strong class="perfil-topbar-nombre" id="topbar-perfil-nombre-texto">
+                {% if rol_actual == "personal" %}
+                  {{ session.get("personal_nombre_completo") or session.get("personal_correo") or "Personal" }}
+                {% else %}
+                  {{ session.get("usuario_nombre") or "Usuario" }}
+                {% endif %}
+              </strong>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            id="btn-menu-tres-rayitas"
+            class="btn-tres-rayitas"
+            aria-label="Abrir menú de opciones"
+            aria-expanded="false"
+          >
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+
+          <div id="menu-opciones-panel" class="menu-tres-rayitas-dropdown" hidden>
+            <button type="button" class="menu-opcion-item" data-accion="cajon" data-seccion="perfil">
+              Mi perfil
+            </button>
+            {% if rol_actual == "usuario" %}
+              <a href="{{ url_for('usuarios.index') }}" class="menu-opcion-item menu-opcion-link">
+                Mi espacio deportivo (Rachas y Misiones)
+              </a>
+            {% endif %}
+            <button type="button" class="menu-opcion-item" data-accion="cajon" data-seccion="configuracion">
+              Configuración
+            </button>
+            <button type="button" class="menu-opcion-item" data-accion="cajon" data-seccion="chat-ia">
+              Chat de IA
+            </button>
+            <a href="{{ url_for('novedades.index_novedades') }}" class="menu-opcion-item menu-opcion-link">
+              Novedades
+            </a>
+            {% if rol_actual == "personal" %}
+              <a href="{{ url_for('personal.index') }}" class="menu-opcion-item menu-opcion-link">
+                Personal
+              </a>
+            {% endif %}
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <div id="filtro-modo-nocturno" class="filtro-nocturno-overlay" aria-hidden="true"></div>
+
+    <aside id="cajon-lateral-medio" class="cajon-medio-pantalla" hidden aria-label="Panel lateral de opciones">
+      <div class="cajon-medio-header">
+        <div class="cajon-header-izquierda">
+          <div class="cajon-avatar-ia" id="cajon-avatar-ia" hidden>
+            <img src="{{ url_for('static', filename='img/CECYTO_IA.png') }}" alt="Cecyto IA">
+          </div>
+          <h2 id="cajon-titulo">Configuración</h2>
+        </div>
+
+        <div class="cajon-tabs-rapidos">
+          <button type="button" id="tab-cajon-perfil" class="btn-cecyto">Perfil</button>
+          <button type="button" id="tab-cajon-config" class="btn-cecyto activo">Configuración</button>
+          <button type="button" id="tab-cajon-ia" class="btn-cecyto">Chat de IA</button>
+          <button type="button" id="btn-cerrar-cajon" class="btn-cecyto">Cerrar ✕</button>
+        </div>
+      </div>
+
+      <!-- Sección Perfil (Usuario y Personal) -->
+      <div id="seccion-perfil" class="cajon-seccion" hidden>
+        <div id="perfil-cajon-estado" class="perfil-estado-mensaje" hidden></div>
+
+        <form id="form-editar-perfil-cajon" class="perfil-edicion-form" enctype="multipart/form-data">
+          <div class="ajuste-bloque">
+            <div class="ajuste-texto">
+              <strong id="perfil-cajon-rol-etiqueta">Perfil</strong>
+              <p id="perfil-cajon-subtitulo">Edita tu nombre de visualización y tus datos de contacto.</p>
+            </div>
+            {% if rol_actual == "usuario" %}
+              <a href="{{ url_for('usuarios.index') }}" class="btn-cecyto">Ver Rachas y Misiones</a>
+            {% endif %}
+          </div>
+
+          <div class="perfil-campos-grid">
+            <div class="campo-grupo">
+              <label for="perfil-edit-nombre">Nombre de visualización *</label>
+              <input type="text" id="perfil-edit-nombre" name="nombre" required placeholder="Tu nombre">
+            </div>
+
+            <div class="campo-grupo">
+              <label for="perfil-edit-apellido">Apellido</label>
+              <input type="text" id="perfil-edit-apellido" name="apellido" placeholder="Tu apellido">
+            </div>
+          </div>
+
+          <!-- Bloque de Correo Electrónico -->
+          <div class="ajuste-bloque perfil-contacto-bloque">
+            <div class="ajuste-texto">
+              <div class="ajuste-fila-superior">
+                <strong>Correo electrónico</strong>
+                <span id="perfil-badge-correo" class="cecyto-badge">Verificando...</span>
+              </div>
+              <p id="perfil-aviso-correo">Revisa o actualiza tu correo electrónico.</p>
+            </div>
+            <div class="campo-grupo">
+              <input type="email" id="perfil-edit-correo" name="correo" placeholder="correo@ejemplo.com">
+            </div>
+          </div>
+
+          <!-- Bloque de Número de Teléfono -->
+          <div class="ajuste-bloque perfil-contacto-bloque">
+            <div class="ajuste-texto">
+              <div class="ajuste-fila-superior">
+                <strong>Número de teléfono</strong>
+                <span id="perfil-badge-numero" class="cecyto-badge">Verificando...</span>
+              </div>
+              <p id="perfil-aviso-numero">Revisa o agrega tu número de teléfono.</p>
+            </div>
+            <div class="campo-grupo">
+              <input type="tel" id="perfil-edit-numero" name="numero" placeholder="Ej. 5512345678">
+            </div>
+          </div>
+
+          <!-- Sub-sección para USUARIO: Información física privada (Solo tú) -->
+          <div id="perfil-bloque-usuario-fisico" class="ajuste-bloque" hidden>
+            <div class="ajuste-texto">
+              <div class="ajuste-fila-superior">
+                <strong>Información física</strong>
+                <span class="cecyto-badge">Solo tú</span>
+              </div>
+              <p>Datos privados de tu cuenta (opcionales; no aparecen en búsquedas ni perfiles públicos).</p>
+            </div>
+            <div class="perfil-campos-grid">
+              <div class="campo-grupo">
+                <label for="perfil-edit-peso">Peso (kg)</label>
+                <input type="number" id="perfil-edit-peso" name="peso" step="0.1" min="20" max="350" placeholder="Ej. 60">
+              </div>
+              <div class="campo-grupo">
+                <label for="perfil-edit-estatura">Estatura (cm)</label>
+                <input type="number" id="perfil-edit-estatura" name="estatura" step="0.1" min="80" max="260" placeholder="Ej. 165">
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-sección para PERSONAL: Imagen de perfil -->
+          <div id="perfil-bloque-personal" class="ajuste-bloque" hidden>
+            <div class="ajuste-texto">
+              <strong>Foto de perfil (Personal)</strong>
+              <p>Sube o cambia la imagen que se muestra en tu perfil.</p>
+            </div>
+
+            <div class="perfil-foto-edicion-fila">
+              <img
+                id="perfil-personal-preview-img"
+                src=""
+                alt="Vista previa de foto de perfil"
+                class="perfil-cajon-foto-preview"
+                hidden
+              >
+              <div class="campo-grupo">
+                <label for="perfil-edit-foto">Cambiar imagen (PNG, JPG, WEBP, GIF)</label>
+                <input type="file" id="perfil-edit-foto" name="foto" accept="image/png,image/jpeg,image/webp,image/gif">
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-sección para USUARIO: Editor de Cecyto por capas -->
+          <div id="perfil-bloque-usuario-cecyto" class="ajuste-bloque" hidden>
+            <div class="ajuste-texto">
+              <strong>Personalizar a Cecyto</strong>
+              <p>Elige las capas de Cecyto para tu avatar de usuario.</p>
+            </div>
+
+            <div class="perfil-cecyto-editor-box">
+              <div class="perfil-cecyto-preview-stage" aria-label="Vista previa de Cecyto">
+                <img id="perfil-cajon-capa-skin" alt="" class="bolita-capa b-capa-1" hidden>
+                <img id="perfil-cajon-capa-inferior" alt="" class="bolita-capa b-capa-2" hidden>
+                <img id="perfil-cajon-capa-superior" alt="" class="bolita-capa b-capa-3" hidden>
+                <img id="perfil-cajon-capa-cara" alt="" class="bolita-capa b-capa-4" hidden>
+                <img id="perfil-cajon-capa-cuello" alt="" class="bolita-capa b-capa-5" hidden>
+                <img id="perfil-cajon-capa-sombrero" alt="" class="bolita-capa b-capa-6" hidden>
+              </div>
+
+              <div class="perfil-cecyto-cats" id="perfil-cajon-cats">
+                <button type="button" class="cecyto-cat-btn activo" data-pcat="skins">Piel</button>
+                <button type="button" class="cecyto-cat-btn" data-pcat="inferior">Inferior</button>
+                <button type="button" class="cecyto-cat-btn" data-pcat="superior">Superior</button>
+                <button type="button" class="cecyto-cat-btn" data-pcat="accesorios">Accesorios</button>
+              </div>
+
+              <div id="perfil-cajon-subcats-acc" class="perfil-cecyto-subcats" hidden>
+                <button type="button" class="cecyto-subcat-btn activo" data-psubcat="cara">Cara</button>
+                <button type="button" class="cecyto-subcat-btn" data-psubcat="cuello">Cuello</button>
+                <button type="button" class="cecyto-subcat-btn" data-psubcat="sombreros">Sombreros</button>
+              </div>
+
+              <div id="perfil-cajon-grid" class="cecyto-opciones-grid"></div>
+            </div>
+          </div>
+
+          <div class="cajon-pie-acciones">
+            <button type="submit" id="btn-guardar-perfil-cajon" class="btn-cecyto">Guardar cambios de perfil</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="seccion-configuracion" class="cajon-seccion">
+        <div class="ajuste-bloque">
+          <div class="ajuste-texto">
+            <strong>Modo Oscuro</strong>
+            <p>Alterna la interfaz entre tema claro y fondo oscuro.</p>
+          </div>
+          <button type="button" id="btn-toggle-oscuro-cajon" class="btn-cecyto">Activar Modo Oscuro</button>
+        </div>
+
+        <div class="ajuste-bloque">
+          <div class="ajuste-texto">
+            <div class="ajuste-fila-superior">
+              <strong>Modo Nocturno (tonos cálidos)</strong>
+              <span id="nocturno-valor-texto" class="cecyto-badge">0%</span>
+            </div>
+            <p>Desliza la bolita hacia la derecha para aumentar el tono cálido de la pantalla.</p>
+          </div>
+          <div class="slider-calido-wrap">
+            <input
+              type="range"
+              id="slider-modo-nocturno"
+              class="slider-calido-linea"
+              min="0"
+              max="100"
+              value="0"
+              aria-label="Intensidad de modo nocturno cálido"
+            >
+          </div>
+        </div>
+
+        <div class="ajuste-bloque">
+          <div class="ajuste-texto">
+            <strong>Restablecer tono cálido</strong>
+            <p>Regresa el modo nocturno a 0%.</p>
+          </div>
+          <button type="button" id="btn-reset-nocturno" class="btn-cecyto">Restablecer tono</button>
+        </div>
+
+        <div class="cajon-pie-acciones">
+          <a href="{{ url_for('auth.cerrar_sesion') }}" class="btn-cerrar-sesion-cajon">Cerrar sesión</a>
+        </div>
+      </div>
+
+      <div id="seccion-chat-ia" class="cajon-seccion" hidden>
+        <div class="chat-ia-cabecera-perfil">
+          <img
+            src="{{ url_for('static', filename='img/CECYTO_IA.png') }}"
+            alt="Perfil Chat de IA"
+            class="chat-ia-bolita-perfil"
+          >
+          <div>
+            <strong>Cecyto IA</strong>
+            <p>Asistente de <strong>Activate + Chimal</strong> (Deportivo El Tepalcate).</p>
+          </div>
+        </div>
+
+        <div id="chat-ia-mensajes" class="chat-ia-historial">
+          <div class="chat-ia-burbuja bot">
+            ¡Hola! Soy Cecyto IA. Pregúntame sobre disciplinas, horarios, requisitos o actividades de Deportivo El Tepalcate.
+          </div>
+        </div>
+
+        <form id="form-chat-ia" class="chat-ia-form">
+          <input
+            type="text"
+            id="input-chat-ia"
+            placeholder="Escribe tu pregunta (ej. ¿qué deportes hay o cómo inscribirme?)..."
+            autocomplete="off"
+          >
+          <button type="submit" class="btn-cecyto">Enviar</button>
+        </form>
+      </div>
+    </aside>
+
+    <button
+      type="button"
+      id="btn-bolita-chat-ia"
+      class="cecyto-flotante-btn"
+      title="Abrir Chat de IA"
+      aria-label="Abrir Chat de IA"
+    >
+      <img src="{{ url_for('static', filename='img/CECYTO_IA.png') }}" alt="Chat de IA">
+    </button>
+  {% endif %}
+
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div id="flash-mensajes-contenedor" class="container flash-mensajes flash-auto-10s" role="status" aria-live="polite">
+          {% for categoria, mensaje in messages %}
+            <div class="flash-item flash-{{ categoria }}">
+              {{ mensaje }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  {% if sesion_iniciada %}
+    <footer class="pie-deportivo" aria-label="Pie de página">
+      <div class="pie-deportivo-capa-balones" aria-hidden="true">
+        <img
+          src="{{ url_for('static', filename='img/balones_footer.jpg') }}"
+          alt=""
+          class="pie-deportivo-balones-img"
+        >
+      </div>
+
+      <div class="pie-deportivo-interior">
+        <div class="pie-deportivo-grid">
+          <div class="pie-deportivo-marca">
+            <img
+              src="{{ url_for('static', filename='img/helloworld_logo.png') }}"
+              alt="Logo HELLOWORLD"
+              class="pie-deportivo-logo"
+            >
+            <div>
+              <strong>Activate + Chimal</strong>
+              <p>
+                Plataforma comunitaria y de gestión para consultar información, novedades,
+                actividades y coordinar el acceso de usuarios y personal en Deportivo El Tepalcate.
+              </p>
+            </div>
+          </div>
+
+          <div class="pie-deportivo-col">
+            <h4>Secciones</h4>
+            <a href="{{ url_for('auth.inicio') }}">Inicio</a>
+            <a href="{{ url_for('novedades.index_novedades') }}">Novedades</a>
+            {% if rol_actual == "usuario" %}
+              <a href="{{ url_for('usuarios.index') }}">Mi espacio deportivo</a>
+            {% elif rol_actual == "personal" %}
+              <a href="{{ url_for('personal.index') }}">Panel de Personal</a>
+            {% else %}
+              <span class="pie-deportivo-rol-nota">Sesión activa como Usuario</span>
+            {% endif %}
+          </div>
+
+          <div class="pie-deportivo-col">
+            <h4>Deportivo El Tepalcate</h4>
+            <span>Chimalhuacán, Estado de México</span>
+            <span>Convocatorias, horarios y disciplinas</span>
+            <span>Asistencia con Cecyto IA</span>
+          </div>
+        </div>
+
+        <div class="pie-deportivo-base">
+          <span>HELLOWORLD · Activate + Chimal</span>
+          <span>Comunidad deportiva de Chimalhuacán</span>
+        </div>
+      </div>
+    </footer>
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
